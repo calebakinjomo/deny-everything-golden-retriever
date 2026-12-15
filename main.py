@@ -181,28 +181,33 @@ def draw_sofa(d):
 
 def draw_explosion(d):
     """The burst middle cushion: torn flaps, fluff cloud, flying puffs."""
-    # torn fabric flaps peeling out of the burst seat
-    d.polygon([xy(368, 660), xy(288, 540), xy(352, 700), xy(400, 724)],
+    # (torn flaps are drawn after the cloud, so they read as fabric
+    # shards in front of the fluff instead of hiding behind it)
+    # burst spikes radiating behind the dog
+    for ang, ln in ((-150, 150), (-120, 190), (-90, 210), (-60, 190),
+                    (-30, 150), (170, 120), (10, 120)):
+        spike(d, 512, 470, ln, ang, 26)
+    # the big fluff cloud behind the dog: kept high and wide, with the
+    # shoulder-height puffs removed so it cannot read as white shoulders
+    # on the dog -- teal sofa shows through at the dog's chest instead
+    cloud = [(512, 430, 95), (420, 470, 80), (604, 470, 80), (452, 380, 70),
+             (572, 380, 70), (512, 330, 75),
+             (470, 520, 60), (554, 520, 60), (322, 452, 46), (702, 452, 46),
+             (396, 332, 56), (628, 332, 56)]
+    for cx, cy, r in cloud:
+        puff(d, cx, cy, r)
+    # torn fabric flaps peeling out of the burst seat, over the fluff
+    d.polygon([xy(372, 668), xy(252, 520), xy(330, 712), xy(404, 736)],
               fill=SOFA_LIGHT, outline=INK, width=w(5))
-    d.polygon([xy(656, 660), xy(736, 540), xy(672, 700), xy(624, 724)],
+    d.polygon([xy(652, 668), xy(772, 520), xy(694, 712), xy(620, 736)],
               fill=SOFA_LIGHT, outline=INK, width=w(5))
     # stitch dashes along the torn edges
-    for (x0, y0, x1, y1) in ((360, 640, 300, 552), (664, 640, 724, 552)):
+    for (x0, y0, x1, y1) in ((368, 656, 262, 528), (656, 656, 762, 528)):
         for i in range(4):
             t0, t1 = i / 4.0, (i + 0.55) / 4.0
             d.line([xy(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0),
                     xy(x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)],
                    fill=FLUFF, width=w(4))
-    # burst spikes radiating behind the dog
-    for ang, ln in ((-150, 150), (-120, 190), (-90, 210), (-60, 190),
-                    (-30, 150), (170, 120), (10, 120)):
-        spike(d, 512, 470, ln, ang, 26)
-    # the big fluff cloud behind the dog
-    cloud = [(512, 430, 95), (420, 470, 80), (604, 470, 80), (452, 380, 70),
-             (572, 380, 70), (380, 540, 65), (644, 540, 65), (512, 330, 75),
-             (470, 520, 75), (554, 520, 75), (330, 470, 55), (694, 470, 55)]
-    for cx, cy, r in cloud:
-        puff(d, cx, cy, r)
     # fluff spilling over the seat front and onto the floor
     for cx, cy, r in ((430, 700, 42), (594, 700, 42), (512, 720, 50),
                       (380, 760, 38), (644, 760, 38), (300, 820, 44),
@@ -221,12 +226,19 @@ def draw_explosion(d):
         d.line([xy(x0, y0), xy(x1, y1)], fill=INK, width=w(4))
 
 
-def draw_dog(d):
+DOG_LIFT = -36               # lift the dog onto the seat, out of the rug
+
+
+def draw_dog(img):
     """The golden retriever, sitting proudly in the wreckage."""
-    # tail curling out to the right, fluff-tipped, mostly behind the body
-    d.arc(box(610, 690, 790, 850), start=200, end=30, fill=GOLD_DARK,
+    # Draw on a layer, then paste it lifted: the dog sits ON the seat,
+    # in the burst middle cushion, instead of on the rug in front of it.
+    layer = Image.new("RGBA", (s(W), s(H)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    # tail curling up at the dog's right side, fluff-tipped at its end
+    d.arc(box(600, 620, 800, 800), start=180, end=300, fill=GOLD_DARK,
           width=w(26))
-    puff(d, 706, 692, 22)
+    puff(d, 750, 632, 22)
     # haunches and chest (sitting body)
     d.ellipse(box(362, 600, 662, 812), fill=GOLD, outline=INK, width=w(6))
     d.ellipse(box(410, 496, 614, 690), fill=GOLD, outline=INK, width=w(6))
@@ -281,9 +293,9 @@ def draw_dog(d):
     d.ellipse(box(448, 428, 576, 512), fill=CREAM, outline=INK, width=w(4))
     d.ellipse(box(480, 430, 544, 470), fill=NOSE)
     d.ellipse(box(492, 436, 510, 452), fill=(120, 120, 120))
-    d.arc(box(462, 468, 562, 514), start=15, end=165, fill=INK, width=w(5))
+    d.arc(box(456, 466, 568, 518), start=15, end=165, fill=INK, width=w(5))
     # smug flick at the right corner of the mouth
-    d.line([xy(556, 488), xy(570, 478)], fill=INK, width=w(5))
+    d.line([xy(560, 490), xy(578, 476)], fill=INK, width=w(5))
     d.line([xy(512, 470), xy(512, 492)], fill=INK, width=w(4))
     # fluff stuck to the top of the head and one ear: the evidence
     puff(d, 512, 288, 26)
@@ -293,6 +305,7 @@ def draw_dog(d):
     # fluff nestling the dog's haunches: it is sitting IN the wreckage
     puff(d, 388, 758, 34)
     puff(d, 636, 758, 34)
+    img.paste(layer, (0, s(DOG_LIFT)), layer)
 
 
 def draw_caption(d):
@@ -310,7 +323,7 @@ def main():
     draw_background(d)
     draw_sofa(d)
     draw_explosion(d)
-    draw_dog(d)
+    draw_dog(img)
     draw_caption(d)
     img = img.resize((W, H), Image.LANCZOS)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
